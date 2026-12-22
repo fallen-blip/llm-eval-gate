@@ -23,11 +23,11 @@ from .schemas import ExceptionRecord
 RUNS_DIR = ROOT / "results" / "runs"
 
 
-def run_slug(customer: str, model: str, context: str) -> str:
+def run_slug(customer: str, model: str, context: str, quarantine: bool = False) -> str:
     model_slug = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
     if model == "rules":
         return f"{customer}__rules-baseline"
-    return f"{customer}__{model_slug}__{context}"
+    return f"{customer}__{model_slug}__{context}{'-quarantine' if quarantine else ''}"
 
 
 def allowed_numbers(rec: ExceptionRecord, cfg: CustomerConfig) -> list[float]:
@@ -108,10 +108,11 @@ def run_eval(
     metrics = compute(rows, cfg.model.price_per_1m_input, cfg.model.price_per_1m_output)
     model_name = llm.name if llm is not None else "rules"
     return {
-        "run_id": run_slug(cfg.customer, model_name, cfg.model.context),
+        "run_id": run_slug(cfg.customer, model_name, cfg.model.context, cfg.guardrails.quarantine_flagged_notes),
         "customer": cfg.customer,
         "model": model_name,
         "context": cfg.model.context if llm is not None else "-",
+        "quarantine": cfg.guardrails.quarantine_flagged_notes,
         "judge_model": getattr(judge, "name", None),
         "prompt_version": prompt_version(),
         "started_at": started,

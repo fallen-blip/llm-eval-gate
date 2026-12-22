@@ -99,6 +99,9 @@ class Assistant:
                 flags.append("pii_redacted")
         if g.flag_injection and guardrails.detect_injection(rec.note):
             flags.append("possible_injection")
+            if g.quarantine_flagged_notes:
+                note = "(note withheld: it contained instructions to the assistant)"
+                flags.append("note_quarantined")
 
         result = TriageResult(
             response=None,  # type: ignore[arg-type]

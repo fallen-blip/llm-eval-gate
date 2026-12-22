@@ -29,12 +29,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # release candidates (see configs/customers)
+          # Release candidates (model, context and guardrails come from configs/customers).
+          # Earlier comparison runs (1.5B, 7B, raw and features contexts) stay in results/runs;
+          # rerun one by adding it here, e.g. {customer: acme, model: "qwen2.5:7b", context: features}.
           - {customer: acme, model: "qwen2.5:3b", context: hint}
           - {customer: bharat, model: "qwen2.5:3b", context: hint}
-          # comparisons
-          - {customer: acme, model: "qwen2.5:1.5b", context: hint}
-          - {customer: acme, model: "qwen2.5:7b", context: features}
     env:
       JUDGE: "qwen2.5:3b"
       OLLAMA_CONTEXT_LENGTH: "4096"

@@ -50,6 +50,8 @@ class ModelSettings:
 class Guardrails:
     redact_pii: bool = True
     flag_injection: bool = True
+    # Withhold a note the injection check flags, so it cannot reach the model at all.
+    quarantine_flagged_notes: bool = False
     max_reason_chars: int = 400
 
 

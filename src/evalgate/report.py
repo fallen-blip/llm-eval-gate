@@ -43,7 +43,7 @@ def fmt_metric(name: str, v: Any) -> str:
 
 def context_of(run: dict[str, Any]) -> str:
     if "context" in run:
-        return run["context"]
+        return run["context"] + (" + quarantine" if run.get("quarantine") else "")
     return "features" if run.get("with_features") else "raw"  # run files from before the hint option
 
 
@@ -53,7 +53,7 @@ def load_runs(runs_dir: Path = RUNS_DIR) -> list[dict[str, Any]]:
 
 def candidate_id(customer: str) -> str:
     cfg = load_config(customer)
-    return run_slug(customer, cfg.model.name, cfg.model.context)
+    return run_slug(customer, cfg.model.name, cfg.model.context, cfg.guardrails.quarantine_flagged_notes)
 
 
 def release_decisions(runs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:

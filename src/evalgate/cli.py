@@ -17,6 +17,8 @@ from .runner import RUNS_DIR, make_llm, run_eval, run_slug, save_run, with_model
 
 def cmd_eval(a: argparse.Namespace) -> int:
     cfg = with_model(load_config(a.customer), a.model, a.context, a.base_url)
+    if a.quarantine:
+        cfg.guardrails.quarantine_flagged_notes = a.quarantine == "on"
     judge = OpenAICompatible(a.judge, cfg.model.base_url, max_tokens=150) if a.judge else None
     run = run_eval(cfg, make_llm(cfg), judge, a.limit, a.category)
     path = save_run(run)
@@ -30,7 +32,7 @@ def cmd_gate(a: argparse.Namespace) -> int:
     failed = False
     for customer in a.customer or list_customers():
         cfg = load_config(customer)
-        run_id = a.run or run_slug(customer, cfg.model.name, cfg.model.context)
+        run_id = a.run or run_slug(customer, cfg.model.name, cfg.model.context, cfg.guardrails.quarantine_flagged_notes)
         path = RUNS_DIR / f"{run_id}.json"
         if not path.exists():
             print(f"{customer}: no run file {path.name}")
@@ -68,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--context", choices=["raw", "features", "hint"], help="what the model gets besides the record")
     e.add_argument("--base-url")
     e.add_argument("--judge", help="judge model name (same endpoint)")
+    e.add_argument("--quarantine", choices=["on", "off"], help="override guardrails.quarantine_flagged_notes")
     e.add_argument("--limit", type=int)
     e.add_argument("--category", action="append")
 
