@@ -7,11 +7,17 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Only changes that can move the model's answers rerun the eval (it takes about 45 minutes on CPU).
     paths:
-      - "src/**"
+      - "src/evalgate/assistant.py"
+      - "src/evalgate/playbook.py"
+      - "src/evalgate/guardrails.py"
+      - "src/evalgate/llm.py"
+      - "src/evalgate/judge.py"
+      - "src/evalgate/schemas.py"
+      - "src/evalgate/prompts/**"
       - "eval/**"
       - "configs/**"
-      - ".github/workflows/eval.yml"
 
 permissions:
   contents: write

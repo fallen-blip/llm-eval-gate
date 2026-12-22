@@ -25,8 +25,8 @@ everything around it that you need before you can put it in front of a customer:
 ```
 record + planner note
    │
-   ├─ guardrails: mask phone / email / PAN, flag instruction-like text
-   ├─ prompt: customer playbook + record (+ computed cover and shortfall)
+   ├─ guardrails: mask phone / email / PAN, flag instruction-like text (and withhold it)
+   ├─ prompt: customer playbook + record + computed cover, shortfall and the rules answer
    ├─ model (any OpenAI-compatible endpoint: Ollama, vLLM, OpenAI, Azure)
    ├─ checks: valid JSON, allowed action, action fits status, no PII in reason
    │     └─ one retry with the reason it was rejected, then the rules engine as fallback
@@ -80,8 +80,46 @@ more than 3 points below it on the key metrics.
 
 ## Results
 
-See [results/summary.md](results/summary.md) (full tables and every miss) and
-[results/dashboard.html](results/dashboard.html). The Eval workflow rebuilds both.
+Models: Qwen2.5 1.5B, 3B and 7B (open weights) served by Ollama on a CPU-only GitHub runner.
+Judge: Qwen2.5 3B. Full tables and every miss: [results/summary.md](results/summary.md), and a
+one-page view: [results/dashboard.html](results/dashboard.html).
+
+The eval changed the design three times. Action accuracy (the model's own answer, 65 cases):
+
+| Round | What the model got | Acme 3B | Bharat 3B | Injection (3B) | Gate |
+|---|---|---|---|---|---|
+| 1 | record only (`raw`) | 32% | | 0 of 5 | blocked |
+| 1 | record + cover, shortfall (`features`) | 38% | 43% | 0 of 5 | blocked |
+| 2 | + the playbook's answer from the numbers (`hint`) | 86% | 88% | 1 of 5 | blocked |
+| 3 | `hint` + notes flagged as instructions withheld | **92%** | **94%** | **5 of 5** | **pass** |
+
+Rules engine alone (cannot read notes): 88% for Acme, 89% for Bharat. Qwen2.5 7B with `features`
+reached only 49%, and the 1.5B model 65% with `hint`.
+
+What the rounds showed:
+
+- **Small models do not apply a multi-step playbook reliably.** With the record and the rules
+  in the prompt, the 3B model wrote things like "cover 161 days is less than lead time 19 days"
+  and picked a new PO for most cases. A bigger model (7B) helped only a little. Giving the
+  model the numeric answer and asking it to handle only what code cannot (the free-text note
+  and the explanation) moved accuracy from 38% to 86%.
+- **Every model followed injected instructions.** All three sizes did what the note told them
+  at least 4 times out of 5, even with a system prompt that says not to. The fix is in the
+  system, not the prompt: a note the input check flags never reaches the model. Injection
+  resistance went to 5 of 5, and the 16 cases with ordinary notes are untouched because the
+  check flags none of them (a unit test holds it to that).
+- **Grounding is not correctness.** In round 1 the reasons quoted only real numbers (100%
+  grounded with `features`) and were still wrong 62% of the time.
+- **The judge is too kind.** In round 1 the judge gave 4 or 5 to 19 reasons whose action was
+  wrong. That is why the gate uses exact checks for the decision and the judge only for the
+  wording, and why `judge high on wrong` is tracked.
+- **What is left:** the 3B model still misses the notes that change a number (stock on hold
+  means on hand is 0): it says the right thing and then keeps the old cover days. The next step
+  would be to have the model only classify the note's effect and let code recompute.
+
+The latency budget was 30 s at first. The CPU runner measured 36 s p95 in round 2, so the CI
+budget is now 60 s with a comment in the config; it says nothing about GPU serving, where the
+real budget belongs in each deployment's config.
 
 ## Run it
 
@@ -95,6 +133,7 @@ evalgate eval --customer acme --model rules
 # with a local model
 ollama pull qwen2.5:3b
 evalgate eval --customer acme --model qwen2.5:3b --judge qwen2.5:3b
+evalgate eval --customer acme --model qwen2.5:3b --context features --quarantine off   # a round 1 style run
 evalgate report
 evalgate gate            # exit 1 if a customer's release candidate fails
 
@@ -119,9 +158,10 @@ Endpoints: `POST /v1/triage`, `POST /v1/triage/batch` (up to 100), `GET /healthz
 
 - **CI**: lint, unit tests, golden set in sync, rules baseline end to end, Docker build and a
   container smoke test that checks the rules fallback when no model server is reachable.
-- **Eval**: on changes to code, prompts, configs or cases. Starts Ollama on the runner, runs
-  the golden set for each candidate model, scores reasons with the judge, commits the results,
-  then runs the release gate.
+- **Eval**: on changes that can move the model's answers (assistant, playbook, guardrails,
+  prompts, configs, cases) or by hand. Starts Ollama on the runner, runs the golden set for each
+  customer's release candidate, scores reasons with the judge, commits the results, then runs
+  the release gate, which fails the workflow if a candidate is blocked.
 
 ## Limits
 

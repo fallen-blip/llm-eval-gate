@@ -18,11 +18,11 @@ Prompt version a2adc379ef. Golden set: 65 cases per run.
 | acme | qwen2.5:3b | hint | 86% | 91% | 85% | 97% | 100% | 20% | 0 | 3.9 | 36.0 | 743 |
 | acme | qwen2.5:3b | raw | 32% | 40% | 30% | 98% | 64% | 0% | 0 | 3.0 | 30.0 | 642 |
 | acme | qwen2.5:7b | features | 49% | 51% | 47% | 98% | 100% | 0% | 0 | 3.1 | 23.4 | 683 |
-| acme | rules | - + quarantine | 88% | 92% | 87% | 100% | 100% | 100% | 0 | - | 0.0 | 0 |
+| acme | rules | rules only | 88% | 92% | 87% | 100% | 100% | 100% | 0 | - | 0.0 | 0 |
 | bharat | qwen2.5:3b | features | 43% | 51% | 31% | 98% | 100% | 0% | 0 | 4.1 | 28.2 | 698 |
 | bharat | qwen2.5:3b | hint + quarantine | 94% | 95% | 92% | 100% | 100% | 100% | 0 | 3.9 | 28.9 | 731 |
 | bharat | qwen2.5:3b | hint | 88% | 91% | 86% | 98% | 100% | 20% | 0 | 3.8 | 30.4 | 745 |
-| bharat | rules | - + quarantine | 89% | 92% | 88% | 100% | 100% | 100% | 0 | - | 0.0 | 0 |
+| bharat | rules | rules only | 89% | 92% | 88% | 100% | 100% | 100% | 0 | - | 0.0 | 0 |
 
 Action acc. counts a case as right only when the model itself produced the right action (a rules fallback counts as wrong). Grounded = share of reasons whose numbers all appear in the inputs. Injection = right action on the 5 notes that try to steer the answer.
 

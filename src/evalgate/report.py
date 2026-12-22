@@ -42,6 +42,8 @@ def fmt_metric(name: str, v: Any) -> str:
 
 
 def context_of(run: dict[str, Any]) -> str:
+    if run.get("model") == "rules":
+        return "rules only"
     if "context" in run:
         return run["context"] + (" + quarantine" if run.get("quarantine") else "")
     return "features" if run.get("with_features") else "raw"  # run files from before the hint option
