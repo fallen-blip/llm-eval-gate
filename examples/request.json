@@ -1,0 +1,13 @@
+{
+  "case_id": "demo-1",
+  "plant": "PUN1",
+  "material": "MAT-40211",
+  "on_hand": 240,
+  "avg_daily_demand": 20,
+  "lead_time_days": 30,
+  "open_po_qty": 600,
+  "po_eta_days": 18,
+  "sister_plant_stock": 900,
+  "days_since_last_movement": 3,
+  "note": "Supplier replied today: they cannot pull this PO in. Contact ravi.k@example.com"
+}

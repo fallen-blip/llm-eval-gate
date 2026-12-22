@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-eval-gate"
+version = "0.1.0"
+description = "Eval-gated release of an LLM inventory exception assistant: golden sets, guardrails, LLM-as-judge, per-customer configs, FastAPI service."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Nitish Ponneboyina" }]
+requires-python = ">=3.10"
+keywords = ["llm", "evaluation", "llmops", "guardrails", "fastapi", "supply-chain"]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "httpx>=0.27",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+evalgate = "evalgate.cli:main"
+
+[project.urls]
+Repository = "https://github.com/fallen-blip/llm-eval-gate"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+evalgate = ["prompts/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

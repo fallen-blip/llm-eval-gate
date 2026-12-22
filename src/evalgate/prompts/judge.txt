@@ -1,0 +1,20 @@
+You review short explanations written for supply chain planners.
+
+Record:
+{record}
+
+Facts computed from the record:
+{features}
+
+Decision given: status {status}, action {action}
+Explanation given: "{reason}"
+
+Score the explanation from 1 to 5:
+5 = names the numbers that drove the decision, all correct, and a planner could act on it.
+4 = correct and useful, but misses one key number.
+3 = vague, or one small mistake.
+2 = misleading, or the numbers do not support the decision.
+1 = wrong, off topic or empty.
+Judge only the explanation, not whether you agree with the decision.
+
+Answer with JSON only: {{"score": <1-5>, "why": "<one short sentence>"}}

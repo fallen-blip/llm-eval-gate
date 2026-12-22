@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+      - name: Golden set is up to date
+        run: |
+          evalgate build-cases
+          git diff --exit-code eval/cases.yaml
+      - name: Rules-only baseline runs end to end
+        run: evalgate eval --customer acme --model rules --limit 20
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t llm-eval-gate .
+      - name: Smoke test the container (no model server, so it must fall back to the rules)
+        run: |
+          docker run -d --name api -p 8000:8000 -e EVALGATE_CUSTOMER=bharat -e LLM_BASE_URL=http://127.0.0.1:9/v1 llm-eval-gate
+          for i in $(seq 1 30); do curl -sf localhost:8000/healthz && break; sleep 1; done
+          curl -sf -X POST localhost:8000/v1/triage -H 'content-type: application/json' -d @examples/request.json | tee out.json
+          python3 -c "import json; r=json.load(open('out.json')); assert r['source']=='rules_fallback' and r['action']=='TRANSFER_IN', r"
+          curl -sf localhost:8000/metrics | grep triage_requests_total
+          docker rm -f api

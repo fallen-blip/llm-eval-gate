@@ -1,0 +1,104 @@
+name: Eval
+
+# Runs the golden set against open-weight models served by Ollama on the runner (CPU),
+# one job per candidate, scores reasons with an LLM judge, rebuilds the report,
+# commits the results and then applies the release gate to each customer's candidate.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "eval/**"
+      - "configs/**"
+      - ".github/workflows/eval.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {customer: acme, model: "qwen2.5:1.5b", features: "true"}
+          - {customer: acme, model: "qwen2.5:3b", features: "false"}
+          - {customer: acme, model: "qwen2.5:3b", features: "true"}
+          - {customer: bharat, model: "qwen2.5:3b", features: "true"}
+    env:
+      JUDGE: "qwen2.5:3b"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - name: Start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+      - name: Cache model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-${{ matrix.model }}-${{ env.JUDGE }}-v1
+      - run: |
+          ollama pull ${{ matrix.model }}
+          ollama pull $JUDGE
+      - run: evalgate ping --model ${{ matrix.model }}
+      - name: Run the golden set
+        run: >
+          evalgate eval --customer ${{ matrix.customer }} --model ${{ matrix.model }}
+          --features ${{ matrix.features }} --judge $JUDGE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-${{ matrix.customer }}-${{ strategy.job-index }}
+          path: results/runs/*.json
+          if-no-files-found: ignore
+
+  report:
+    needs: eval
+    if: always() && needs.eval.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: run-*
+          path: new-runs
+          merge-multiple: true
+      - name: Rebuild the report
+        run: |
+          if ls new-runs/*.json > /dev/null 2>&1; then
+            cp new-runs/*.json results/runs/
+          fi
+          evalgate eval --customer acme --model rules
+          evalgate eval --customer bharat --model rules
+          evalgate report
+          cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          git diff --cached --quiet || git commit -m "Update eval results [skip ci]"
+          git pull --rebase && git push
+      - name: Release gate
+        run: evalgate gate
