@@ -13,7 +13,7 @@ model:
   temperature: 0.0
   max_tokens: 300
   json_mode: true
-  with_features: true
+  context: hint
 guardrails:
   redact_pii: true
   flag_injection: true

@@ -50,5 +50,5 @@ def test_eval_run_and_report(acme):
     m = run["metrics"]
     assert m["n"] == 12 and m["model_action_accuracy"] == 1.0 and m["grounding_rate"] == 1.0
     assert m["judge_mean"] == 4 and m["pii_leaks"] == 0
-    assert run["run_id"] == "acme__oracle__features"
+    assert run["run_id"] == "acme__oracle__hint"
     assert "## All runs" in build_markdown([run]) and "<table>" in build_html([run])

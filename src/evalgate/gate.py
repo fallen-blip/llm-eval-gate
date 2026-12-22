@@ -49,7 +49,7 @@ def promote(run: dict[str, Any], base_dir: Path = BASELINE_DIR) -> Path:
     """Saves a run's metrics as the new baseline for its customer."""
     base_dir.mkdir(parents=True, exist_ok=True)
     path = base_dir / f"{run['customer']}.json"
-    keep = {k: run[k] for k in ("run_id", "model", "with_features", "prompt_version", "started_at")}
+    keep = {k: run.get(k) for k in ("run_id", "model", "context", "prompt_version", "started_at")}
     keep["metrics"] = {k: v for k, v in run["metrics"].items() if not isinstance(v, (dict, list))}
     path.write_text(json.dumps(keep, indent=1))
     return path

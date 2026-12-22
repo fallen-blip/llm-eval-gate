@@ -23,11 +23,11 @@ from .schemas import ExceptionRecord
 RUNS_DIR = ROOT / "results" / "runs"
 
 
-def run_slug(customer: str, model: str, with_features: bool) -> str:
+def run_slug(customer: str, model: str, context: str) -> str:
     model_slug = re.sub(r"[^A-Za-z0-9.]+", "-", model).strip("-")
     if model == "rules":
         return f"{customer}__rules-baseline"
-    return f"{customer}__{model_slug}__{'features' if with_features else 'raw'}"
+    return f"{customer}__{model_slug}__{context}"
 
 
 def allowed_numbers(rec: ExceptionRecord, cfg: CustomerConfig) -> list[float]:
@@ -108,10 +108,10 @@ def run_eval(
     metrics = compute(rows, cfg.model.price_per_1m_input, cfg.model.price_per_1m_output)
     model_name = llm.name if llm is not None else "rules"
     return {
-        "run_id": run_slug(cfg.customer, model_name, cfg.model.with_features),
+        "run_id": run_slug(cfg.customer, model_name, cfg.model.context),
         "customer": cfg.customer,
         "model": model_name,
-        "with_features": cfg.model.with_features,
+        "context": cfg.model.context if llm is not None else "-",
         "judge_model": getattr(judge, "name", None),
         "prompt_version": prompt_version(),
         "started_at": started,
@@ -122,13 +122,13 @@ def run_eval(
 
 
 def with_model(
-    cfg: CustomerConfig, name: str | None, with_features: bool | None, base_url: str | None
+    cfg: CustomerConfig, name: str | None, context: str | None, base_url: str | None
 ) -> CustomerConfig:
     m = cfg.model
     m = replace(
         m,
         name=name or m.name,
-        with_features=m.with_features if with_features is None else with_features,
+        context=context or m.context,
         base_url=base_url or m.base_url,
     )
     return replace(cfg, model=m)

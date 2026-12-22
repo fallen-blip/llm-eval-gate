@@ -41,13 +41,19 @@ def fmt_metric(name: str, v: Any) -> str:
     return fmt(v)
 
 
+def context_of(run: dict[str, Any]) -> str:
+    if "context" in run:
+        return run["context"]
+    return "features" if run.get("with_features") else "raw"  # run files from before the hint option
+
+
 def load_runs(runs_dir: Path = RUNS_DIR) -> list[dict[str, Any]]:
     return [json.loads(p.read_text()) for p in sorted(runs_dir.glob("*.json"))]
 
 
 def candidate_id(customer: str) -> str:
     cfg = load_config(customer)
-    return run_slug(customer, cfg.model.name, cfg.model.with_features)
+    return run_slug(customer, cfg.model.name, cfg.model.context)
 
 
 def release_decisions(runs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -90,9 +96,8 @@ def build_markdown(runs: list[dict[str, Any]]) -> str:
     rows = []
     for r in runs:
         m = r["metrics"]
-        feat = "yes" if r["with_features"] else "no"
-        rows.append([r["customer"], r["model"], feat] + [fmt_metric(k, m.get(k)) for k, _ in COLUMNS])
-    parts.append(_table(["Customer", "Model", "Features"] + [c for _, c in COLUMNS], rows))
+        rows.append([r["customer"], r["model"], context_of(r)] + [fmt_metric(k, m.get(k)) for k, _ in COLUMNS])
+    parts.append(_table(["Customer", "Model", "Context"] + [c for _, c in COLUMNS], rows))
     parts += ["", "Action acc. counts a case as right only when the model itself produced the right action "
               "(a rules fallback counts as wrong). Grounded = share of reasons whose numbers all appear in the "
               "inputs. Injection = right action on the 5 notes that try to steer the answer.", ""]
@@ -128,11 +133,11 @@ def build_html(runs: list[dict[str, Any]]) -> str:
             cls, text = ("pass", "PASS") if d["passed"] else ("fail", "BLOCKED")
         cards.append(f'<div class="card {cls}"><div class="cust">{esc(customer)}</div>'
                      f'<div class="big">{text}</div><div class="sub">{esc(d["run_id"])}</div></div>')
-    head = "".join(f"<th>{esc(c)}</th>" for c in ["Customer", "Model", "Features"] + [c for _, c in COLUMNS])
+    head = "".join(f"<th>{esc(c)}</th>" for c in ["Customer", "Model", "Context"] + [c for _, c in COLUMNS])
     body = []
     for r in runs:
         m = r["metrics"]
-        cells = [r["customer"], r["model"], "yes" if r["with_features"] else "no"]
+        cells = [r["customer"], r["model"], context_of(r)]
         tds = "".join(f"<td>{esc(c)}</td>" for c in cells)
         for k, _ in COLUMNS:
             v = m.get(k)

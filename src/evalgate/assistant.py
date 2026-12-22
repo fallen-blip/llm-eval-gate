@@ -74,9 +74,17 @@ class Assistant:
     def user_prompt(self, rec: ExceptionRecord, note: str) -> str:
         payload = {k: getattr(rec, k) for k in RECORD_FIELDS}
         lines = ["Record:", json.dumps(payload)]
-        if self.config.model.with_features:
+        ctx = self.config.model.context
+        if ctx in ("features", "hint"):
             computed = json.dumps(features(rec).as_dict())
             lines += ["Computed for you (from the record, before any planner note):", computed]
+        if ctx == "hint":
+            d = decide(rec, self.config.playbook)
+            lines += [
+                f"Playbook answer from the numbers alone: status {d.status.value}, action {d.action.value}.",
+                "Keep this answer unless the planner note changes the inputs under the note rules. "
+                "If it does, apply the rules again with the changed inputs.",
+            ]
         lines += ["<planner_note>", note or "(none)", "</planner_note>"]
         return "\n".join(lines)
 

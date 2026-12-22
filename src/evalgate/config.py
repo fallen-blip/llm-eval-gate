@@ -36,7 +36,12 @@ class ModelSettings:
     max_tokens: int = 300
     timeout_s: float = 120.0
     json_mode: bool = True
-    with_features: bool = True
+    # What the model gets besides the record:
+    #   raw      - the record only, the model applies the playbook itself
+    #   features - plus cover days, shortfall and whether the PO lands in time
+    #   hint     - plus the playbook's answer from the numbers alone; the model applies the
+    #              planner note on top and writes the reason
+    context: str = "features"
     price_per_1m_input: float = 0.0
     price_per_1m_output: float = 0.0
 
@@ -68,10 +73,20 @@ class CustomerConfig:
             display_name=data.get("display_name", data["customer"]),
             playbook=Playbook(**data.get("playbook", {})),
             allowed_actions=allowed,
-            model=ModelSettings(**data.get("model", {})),
+            model=_model_settings(data.get("model", {})),
             guardrails=Guardrails(**data.get("guardrails", {})),
             gate=data.get("gate", {}),
         )
+
+
+CONTEXTS = ("raw", "features", "hint")
+
+
+def _model_settings(data: dict[str, Any]) -> ModelSettings:
+    m = ModelSettings(**data)
+    if m.context not in CONTEXTS:
+        raise ValueError(f"model.context must be one of {CONTEXTS}, got {m.context!r}")
+    return m
 
 
 def load_config(customer: str, config_dir: Path | None = None) -> CustomerConfig:

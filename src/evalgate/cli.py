@@ -15,12 +15,8 @@ from .report import write_report
 from .runner import RUNS_DIR, make_llm, run_eval, run_slug, save_run, with_model
 
 
-def _bool(v: str) -> bool:
-    return v.lower() in ("1", "true", "yes", "on")
-
-
 def cmd_eval(a: argparse.Namespace) -> int:
-    cfg = with_model(load_config(a.customer), a.model, None if a.features is None else _bool(a.features), a.base_url)
+    cfg = with_model(load_config(a.customer), a.model, a.context, a.base_url)
     judge = OpenAICompatible(a.judge, cfg.model.base_url, max_tokens=150) if a.judge else None
     run = run_eval(cfg, make_llm(cfg), judge, a.limit, a.category)
     path = save_run(run)
@@ -34,7 +30,7 @@ def cmd_gate(a: argparse.Namespace) -> int:
     failed = False
     for customer in a.customer or list_customers():
         cfg = load_config(customer)
-        run_id = a.run or run_slug(customer, cfg.model.name, cfg.model.with_features)
+        run_id = a.run or run_slug(customer, cfg.model.name, cfg.model.context)
         path = RUNS_DIR / f"{run_id}.json"
         if not path.exists():
             print(f"{customer}: no run file {path.name}")
@@ -69,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("eval", help="run the golden set for one customer and model")
     e.add_argument("--customer", default="acme")
     e.add_argument("--model", help="model name, or 'rules' for the rules-only baseline")
-    e.add_argument("--features", help="true/false: give the model the computed cover and shortfall")
+    e.add_argument("--context", choices=["raw", "features", "hint"], help="what the model gets besides the record")
     e.add_argument("--base-url")
     e.add_argument("--judge", help="judge model name (same endpoint)")
     e.add_argument("--limit", type=int)
