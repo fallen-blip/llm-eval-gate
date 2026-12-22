@@ -2,10 +2,10 @@
  "run_id": "acme__rules-baseline",
  "customer": "acme",
  "model": "rules",
- "with_features": true,
+ "context": "-",
  "judge_model": null,
  "prompt_version": "a2adc379ef",
- "started_at": "2026-12-22T07:41:52+00:00",
+ "started_at": "2026-12-22T08:37:47+00:00",
  "wall_time_s": 0.0,
  "metrics": {
   "n": 65,
